@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ doc.title }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 0; color: #0f172a; }
+        header { background: #1e293b; color: white; padding: 14px 30px; display: flex; justify-content: space-between; }
+        header a { color: #93c5fd; text-decoration: none; font-weight: bold; }
+        .container { max-width: 900px; margin: 28px auto; background: white; padding: 28px; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .top { display: flex; gap: 24px; margin-bottom: 20px; }
+        .top img { width: 220px; border-radius: 8px; object-fit: cover; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        th { width: 220px; background: #f8f9fa; }
+        .btn { display: inline-block; margin-top: 16px; padding: 10px 18px; background: #2563eb; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <header>
+        {% if query %}
+            <a href="/search?q={{ query | urlencode }}&method={{ method }}">&larr; Back to Search Results</a>
+        {% else %}
+            <a href="/">&larr; Back to Home</a>
+        {% endif %}
+        <a href="/dashboard">Web Analytics Dashboard</a>
+    </header>
+
+    <div class="container">
+        <div class="top">
+            {% if doc.image_main %}
+                <img src="{{ doc.image_main }}" alt="Product image">
+            {% endif %}
+            <div>
+                <h2>{{ doc.title }}</h2>
+                <p><strong>Product ID (PID):</strong> {{ doc.pid }}</p>
+                <p><strong>Brand:</strong> {{ doc.brand }} | <strong>Category:</strong> {{ doc.category }} / {{ doc.sub_category }}</p>
+                <p><strong>Selling Price:</strong> ₹{{ doc.selling_price }} (Actual: ₹{{ doc.actual_price }}, Discount: {{ doc.discount }})</p>
+                <p><strong>Average Rating:</strong> {{ doc.average_rating }} | <strong>Seller:</strong> {{ doc.seller }}</p>
+                <p><strong>Availability:</strong> {{ "OUT OF STOCK" if doc.out_of_stock else "In Stock" }}</p>
+                <a class="btn" href="{{ doc.url }}" target="_blank">Open Original Store Link &nearr;</a>
+            </div>
+        </div>
+
+        <h3>Full Description</h3>
+        <p>{{ doc.description }}</p>
+
+        <h3>Product Specifications</h3>
+        <table>
+            {% for k, v in doc.product_details.items() %}
+            <tr>
+                <th>{{ k }}</th>
+                <td>{{ v }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</body>
+</html>

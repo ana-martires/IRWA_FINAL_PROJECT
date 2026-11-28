@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Results for "{{ query }}"</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 0; color: #0f172a; }
+        header { background: #1e293b; color: white; padding: 14px 30px; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        header a { color: #93c5fd; text-decoration: none; font-weight: bold; }
+        .search-bar { display: flex; gap: 8px; flex: 1; max-width: 650px; }
+        .search-bar input { flex: 1; padding: 8px 12px; border-radius: 6px; border: none; }
+        .search-bar select, .search-bar button { padding: 8px 12px; border-radius: 6px; border: none; }
+        .search-bar button { background: #2563eb; color: white; font-weight: bold; cursor: pointer; }
+        .container { max-width: 980px; margin: 24px auto; padding: 0 20px; }
+        .rag-box { background: #eff6ff; border-left: 5px solid #2563eb; padding: 18px 22px; border-radius: 8px; margin-bottom: 24px; }
+        .rag-box h3 { margin-top: 0; color: #1e40af; }
+        .rag-text { white-space: pre-line; line-height: 1.55; }
+        details { margin-top: 10px; font-size: 0.9rem; color: #475569; }
+        .meta-bar { color: #64748b; margin-bottom: 16px; font-size: 0.92rem; }
+        .card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin-bottom: 14px; display: flex; gap: 18px; }
+        .card img { width: 95px; height: 115px; object-fit: cover; border-radius: 6px; background: #f1f5f9; }
+        .card-body { flex: 1; }
+        .card-title { font-size: 1.12rem; font-weight: bold; color: #1d4ed8; text-decoration: none; }
+        .card-title:hover { text-decoration: underline; }
+        .badges { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; }
+        .badge { padding: 3px 9px; border-radius: 12px; background: #f1f5f9; }
+        .in-stock { background: #dcfce7; color: #166534; }
+        .oos { background: #fee2e2; color: #991b1b; }
+        .desc { color: #475569; font-size: 0.92rem; margin: 6px 0 10px 0; }
+        .ext-link { font-size: 0.85rem; color: #0284c7; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/">IRWA Fashion Search</a>
+        <form class="search-bar" action="/search" method="GET">
+            <input type="text" name="q" value="{{ query }}" required>
+            <select name="method">
+                <option value="custom" {% if method == 'custom' %}selected{% endif %}>Custom Score</option>
+                <option value="bm25" {% if method == 'bm25' %}selected{% endif %}>BM25</option>
+                <option value="tfidf" {% if method == 'tfidf' %}selected{% endif %}>TF-IDF</option>
+            </select>
+            <button type="submit">Search</button>
+        </form>
+        <a href="/dashboard">Analytics Dashboard</a>
+    </header>
+
+    <div class="container">
+        <div class="rag-box">
+            <h3>AI Shopping Assistant Summary (Improved RAG)</h3>
+            <div class="rag-text">{{ improved_summary }}</div>
+            <details>
+                <summary>Compare with Baseline RAG output</summary>
+                <p style="margin-top:8px;">{{ baseline_summary }}</p>
+            </details>
+        </div>
+
+        <div class="meta-bar">
+            Showing top <strong>{{ results|length }}</strong> of <strong>{{ total_matches }}</strong> AND-matching products
+            using <strong>{{ method.upper() }}</strong> ({{ elapsed_ms }} ms).
+        </div>
+
+        {% for item in results %}
+        <div class="card">
+            {% if item.image_main %}
+                <img src="{{ item.image_main }}" alt="Product">
+            {% endif %}
+            <div class="card-body">
+                <a class="card-title" href="/doc/{{ item.pid }}?q={{ query | urlencode }}&method={{ method }}&rank={{ item.rank }}">
+                    #{{ item.rank }} &mdash; {{ item.title }}
+                </a>
+                <div class="badges">
+                    <span class="badge"><strong>Brand:</strong> {{ item.brand }}</span>
+                    <span class="badge"><strong>Price:</strong> ₹{{ item.selling_price }} ({{ item.discount }} off)</span>
+                    <span class="badge"><strong>Rating:</strong> {{ item.average_rating }}</span>
+                    <span class="badge"><strong>Score:</strong> {{ item.score }}</span>
+                    {% if item.out_of_stock %}
+                        <span class="badge oos">OUT OF STOCK</span>
+                    {% else %}
+                        <span class="badge in-stock">In Stock</span>
+                    {% endif %}
+                </div>
+                <p class="desc">{{ item.description[:220] }}{% if item.description|length > 220 %}...{% endif %}</p>
+                <a class="ext-link" href="{{ item.url }}" target="_blank">View on Original Store &nearr;</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

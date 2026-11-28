@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Web Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 0; color: #0f172a; }
+        header { background: #1e293b; color: white; padding: 14px 30px; display: flex; justify-content: space-between; }
+        header a { color: #93c5fd; text-decoration: none; font-weight: bold; }
+        .container { max-width: 1120px; margin: 24px auto; padding: 0 20px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 24px; }
+        .kpi { background: white; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: center; }
+        .kpi .val { font-size: 1.6rem; font-weight: bold; color: #2563eb; }
+        .kpi .lbl { font-size: 0.85rem; color: #64748b; margin-top: 4px; }
+        .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .chart-card { background: white; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-bottom: 24px; border: 1px solid #e2e8f0; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; font-size: 0.9rem; }
+        th { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+    <header>
+        <span><strong>IRWA Web Analytics Dashboard</strong> (Star Schema Warehouse)</span>
+        <a href="/">&larr; Back to Search Engine</a>
+    </header>
+
+    <div class="container">
+        <div class="kpi-grid">
+            <div class="kpi"><div class="val">{{ stats.kpis.total_requests }}</div><div class="lbl">HTTP Requests</div></div>
+            <div class="kpi"><div class="val">{{ stats.kpis.total_sessions }}</div><div class="lbl">Active Sessions</div></div>
+            <div class="kpi"><div class="val">{{ stats.kpis.total_searches }}</div><div class="lbl">Search Queries</div></div>
+            <div class="kpi"><div class="val">{{ stats.kpis.total_clicks }}</div><div class="lbl">Document Clicks</div></div>
+            <div class="kpi"><div class="val">{{ stats.kpis.ctr }}%</div><div class="lbl">Search CTR</div></div>
+            <div class="kpi"><div class="val">{{ stats.kpis.avg_dwell_sec }}s</div><div class="lbl">Avg. Dwell Time</div></div>
+            <div class="kpi"><div class="val">{{ stats.kpis.avg_response_ms }}ms</div><div class="lbl">Avg. Latency</div></div>
+        </div>
+
+        <div class="charts">
+            <div class="chart-card">
+                <h3>Top Search Queries</h3>
+                <canvas id="queriesChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Clicks by Ranking Position</h3>
+                <canvas id="rankChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Query Length Distribution (# Terms)</h3>
+                <canvas id="termsChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Visitor Browsers &amp; Ranking Models</h3>
+                <canvas id="browserChart"></canvas>
+            </div>
+        </div>
+
+        <h3>Physical Sessions &amp; Logical Search Missions</h3>
+        <table>
+            <tr>
+                <th>Session ID</th><th>IP Address</th><th>Browser / OS</th><th>Device</th><th>Queries History</th><th>Logical Missions</th>
+            </tr>
+            {% for s in stats.sessions_list %}
+            <tr>
+                <td>{{ s.session_id }}</td>
+                <td>{{ s.ip_address }}</td>
+                <td>{{ s.browser }} / {{ s.os }}</td>
+                <td>{{ s.device_type }}</td>
+                <td>{{ s.queries_history | join(", ") }}</td>
+                <td>
+                    {% for m in s.missions %}
+                        <strong>{{ m.mission_id }}:</strong> {{ m.queries | join(" &rarr; ") }}<br>
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <h3>Recent Document Clicks &amp; Dwell Time</h3>
+        <table>
+            <tr>
+                <th>Click ID</th><th>Session</th><th>Rank</th><th>PID</th><th>Product Title</th><th>Related Query</th><th>Dwell Time (s)</th>
+            </tr>
+            {% for c in stats.recent_clicks %}
+            <tr>
+                <td>{{ c.click_id }}</td>
+                <td>{{ c.session_id }}</td>
+                <td>#{{ c.rank_position }}</td>
+                <td>{{ c.pid }}</td>
+                <td>{{ c.title }}</td>
+                <td>{{ c.related_query }}</td>
+                <td>{{ c.dwell_time_sec if c.dwell_time_sec is not none else "Viewing..." }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+<script id="stats-data" type="application/json">
+        {{ stats | tojson }}
+    </script>
+    <script>
+        const stats = JSON.parse(document.getElementById('stats-data').textContent);
+
+        new Chart(document.getElementById('queriesChart'), {
+            type: 'bar',
+            data: { labels: stats.top_queries_labels, datasets: [{ label: 'Searches', data: stats.top_queries_values, backgroundColor: '#2563eb' }] }
+        });
+        new Chart(document.getElementById('rankChart'), {
+            type: 'bar',
+            data: { labels: stats.rank_labels, datasets: [{ label: 'Clicks', data: stats.rank_values, backgroundColor: '#16a34a' }] }
+        });
+        new Chart(document.getElementById('termsChart'), {
+            type: 'bar',
+            data: { labels: stats.term_len_labels, datasets: [{ label: 'Queries', data: stats.term_len_values, backgroundColor: '#f59e0b' }] }
+        });
+        new Chart(document.getElementById('browserChart'), {
+            type: 'doughnut',
+            data: { labels: stats.browser_labels, datasets: [{ data: stats.browser_values, backgroundColor: ['#3b82f6', '#10b981', '#f97316', '#8b5cf6'] }] }
+        });
+    </script>

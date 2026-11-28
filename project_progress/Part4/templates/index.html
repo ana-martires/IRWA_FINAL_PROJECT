@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IRWA Fashion Search</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        header { background: #1e293b; color: white; padding: 14px 30px; display: flex; justify-content: space-between; align-items: center; }
+        header a { color: #93c5fd; text-decoration: none; font-weight: bold; }
+        .center-box { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        h1 { font-size: 2.3rem; color: #0f172a; margin-bottom: 8px; }
+        p.sub { color: #64748b; margin-bottom: 24px; }
+        form { display: flex; gap: 10px; width: 100%; max-width: 680px; }
+        input[type="text"] { flex: 1; padding: 14px 18px; font-size: 1rem; border: 2px solid #cbd5e1; border-radius: 8px; }
+        select { padding: 14px; font-size: 0.95rem; border: 2px solid #cbd5e1; border-radius: 8px; background: white; }
+        button { padding: 14px 24px; font-size: 1rem; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #1d4ed8; }
+        .chips { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 700px; }
+        .chip { background: #e2e8f0; color: #1e293b; padding: 6px 14px; border-radius: 20px; text-decoration: none; font-size: 0.88rem; }
+        .chip:hover { background: #cbd5e1; }
+    </style>
+</head>
+<body>
+    <header>
+        <span><strong>IRWA Fashion Store</strong> (28,080 Products)</span>
+        <a href="/dashboard">Web Analytics Dashboard &rarr;</a>
+    </header>
+    <div class="center-box">
+        <h1>Clothing Search Engine</h1>
+        <p class="sub">Conjunctive (AND) Retrieval &bull; Custom E-Commerce Ranking &bull; RAG Assistant</p>
+        <form action="/search" method="GET">
+            <input type="text" name="q" placeholder="Search clothing (e.g., men blue slim fit jeans)..." required>
+            <select name="method">
+                <option value="custom">Custom Score (Recommended)</option>
+                <option value="bm25">BM25</option>
+                <option value="tfidf">TF-IDF + Cosine</option>
+            </select>
+            <button type="submit">Search</button>
+        </form>
+        <div class="chips">
+            {% for q in sample_queries %}
+                <a class="chip" href="/search?q={{ q | urlencode }}&method=custom">{{ q }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
